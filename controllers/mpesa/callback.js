@@ -1,5 +1,4 @@
 
-
 import Order from "../../models/Order.js";
 import Payment from "../../models/Payment.js";
 
@@ -35,7 +34,7 @@ export async function handleStkPushCallback(req, res) {
             // 3. Update Order Status
             await Order.findByIdAndUpdate(payment.orderId, {
                 isPaid: true,
-                status: "Order Placed" // Or "Processing" depending on your flow
+                status: "Paid" // Or "Processing" depending on your flow
             });
 
             console.log(`Payment Successful: Order ${payment.orderId} updated.`);

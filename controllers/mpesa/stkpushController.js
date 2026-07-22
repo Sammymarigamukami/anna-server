@@ -6,7 +6,7 @@ export async function initializeStkPush(req, res) {
     try {
         const { phone, amount, items, paymentType } = req.body;
         console.log("STK Push Request Body:", req.body);
-        const userId = req.userId; // Assuming you have user authentication middleware that sets req.userId
+        const userId = req.userId;
         console.log("User ID from auth middleware:", userId);
         const formattedAddress = `${req.body.address.fullName}, ${req.body.address.county}, ${req.body.address.street}, ${req.body.address.city}, ${req.body.address.landmark}`;
         if (!phone || !amount || !userId) {

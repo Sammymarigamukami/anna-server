@@ -135,7 +135,7 @@ export const dashboardStats = async (req, res) => {
                             $group: {
                                 _id: null,
                                 // Summing totalAmount directly so you see data immediately
-                                totalSales: { $sum: "$totalAmount" }, 
+                                totalSales: { $sum: "$amount" }, 
                                 totalOrders: { $count: {} }
                             }
                         }

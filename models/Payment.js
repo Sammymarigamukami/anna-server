@@ -8,7 +8,7 @@ const paymentSchema = new Schema(
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",
         required: true,
-        index: true,
+        index: true,  // index for faster queries by userId
     },
       orderId: {
         type: mongoose.Schema.Types.ObjectId,
