@@ -19,7 +19,7 @@ export const getAllCustomers = async (req, res) => {
       };
     }
 
-    // 2. The Aggregation Pipeline
+    //  The Aggregation Pipeline
     const customers = await User.aggregate([
       // Filter users by search term first
       { $match: matchFilter },

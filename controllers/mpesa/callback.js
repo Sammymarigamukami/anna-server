@@ -1,6 +1,6 @@
-
 import Order from "../../models/Order.js";
 import Payment from "../../models/Payment.js";
+import Notification from "../../models/Notification.js";
 
 export async function handleStkPushCallback(req, res) {
     try {
@@ -11,7 +11,7 @@ export async function handleStkPushCallback(req, res) {
             return res.status(400).json({ success: false, message: "Invalid callback data" });
         }
 
-        const { ResultCode, CheckoutRequestID, CallbackMetadata } = Body.stkCallback;
+        const { ResultCode, ResultDesc, CheckoutRequestID, CallbackMetadata } = Body.stkCallback;
 
         // 1. Find the pending payment by CheckoutRequestID
         const payment = await Payment.findOne({ checkoutRequestId: CheckoutRequestID });
@@ -34,29 +34,47 @@ export async function handleStkPushCallback(req, res) {
             // 3. Update Order Status
             await Order.findByIdAndUpdate(payment.orderId, {
                 isPaid: true,
-                status: "Paid" // Or "Processing" depending on your flow
+                status: "Processing"
+            });
+
+            // 4. Send Notification to User
+            await Notification.create({
+                userId: payment.userId,
+                title: "Payment Received! 🎉",
+                message: `Your payment of KES ${payment.amount} for Order #${payment.orderId} was successful. M-Pesa Receipt: ${receiptNumber}.`,
+                type: "PAYMENT",
+                link: `/orders/${payment.orderId}`
             });
 
             console.log(`Payment Successful: Order ${payment.orderId} updated.`);
         } else {
-            // FAILED OR CANCELLED PAYMENT (ResultCode 1032 is user cancelled)
+            // FAILED OR CANCELLED PAYMENT (ResultCode 1032 = user cancelled)
             payment.status = "FAILED";
             await payment.save();
 
-            // Optional: Mark order as cancelled or keep it as 'Order Placed' but isPaid: false
             await Order.findByIdAndUpdate(payment.orderId, {
-                status: "Cancelled" 
+                status: "Cancelled"
+            });
+
+            // 4. Send Failure Notification to User
+            const failureReason = ResultCode === 1032 ? "Payment was cancelled." : (ResultDesc || "Transaction failed.");
+
+            await Notification.create({
+                userId: payment.userId,
+                title: "Payment Failed ❌",
+                message: `Payment for Order #${payment.orderId} could not be processed. Reason: ${failureReason}`,
+                type: "PAYMENT",
+                link: `/orders/${payment.orderId}`
             });
 
             console.log(`Payment Failed: Code ${ResultCode} for CheckoutID ${CheckoutRequestID}`);
         }
 
-        // Daraja expects a 200 OK response to stop retrying the callback
+        // Return 200 OK to Safaricom Daraja
         return res.status(200).json({ success: true, message: "Callback processed successfully" });
 
     } catch (error) {
         console.error("Error handling STK Push callback:", error);
-        // Still return 200 to Safaricom if it's a data error to prevent infinite retries
         res.status(500).json({ success: false, message: "Internal server error" });
     }
 }

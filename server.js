@@ -12,6 +12,7 @@ import addressRouter from './routes/addressRoute.js';
 import orderRouter from './routes/orderRoute.js';
 import paymentRouter from './routes/paymentRoute.js';
 import allCustomerRouter from './routes/allCustomerRoute.js';
+import notificationRouter from './routes/notificationRoute.js';
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -40,6 +41,7 @@ app.use('/api/address', addressRouter)
 app.use('/api/order', orderRouter)
 app.use('/api/stkpush', paymentRouter)
 app.use('/api/seller', allCustomerRouter)
+app.use('/api/notification', notificationRouter)
 
 app.listen(port, ()=>{
     console.log(`Server is running on http://localhost:${port}`)

@@ -51,7 +51,11 @@ export const login = async (req, res )=>{
             maxAge: 7 * 24 * 60 * 60 * 1000, // Cookie expiration time
         })
         
-        return res.json({success: true, user: {email: user.email, name: user.name}})
+        return res.json({
+            success: true,
+            token: token,
+            user: {email: user.email, name: user.name}
+        })
     } catch (error) {
         console.log(error.message);
         res.json({ success: false, message:error.message});
@@ -96,3 +100,45 @@ export const logout = async (req, res)=>{
         res.json({ success: false, message:error.message});
     }
 }
+
+
+export const resetPassword = async (req, res) => {
+    try {
+        const { email, newPassword } = req.body;
+
+        // 1. Validate inputs
+        if (!email || !newPassword) {
+            return res.json({ success: false, message: "Email and new password are required" });
+        }
+
+        if (newPassword.length < 6) {
+            return res.json({ success: false, message: "Password must be at least 6 characters long" });
+        }
+
+        // 2. Find user
+        const user = await User.findOne({ email });
+        if (!user) {
+            return res.json({ success: false, message: "User not found" });
+        }
+
+        // 3. Check if the new password matches the current password
+        const isSamePassword = await bcrypt.compare(newPassword, user.password);
+        if (isSamePassword) {
+            return res.json({ 
+                success: false, 
+                message: "New password cannot be the same as the old password, please choose another password." 
+            });
+        }
+
+        // 4. Hash the new password and update
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+        user.password = hashedPassword;
+        await user.save();
+
+        return res.json({ success: true, message: "Password updated successfully" });
+
+    } catch (error) {
+        console.log(error.message);
+        return res.json({ success: false, message: error.message });
+    }
+};
